@@ -41,6 +41,12 @@ import { UdpBasics, TOTAL_FRAMES as UdpBasicsFrames } from "./UdpBasics";
 import { HighLowLanguage, TOTAL_FRAMES as HighLowLanguageFrames } from "./HighLowLanguage";
 import { InstructionOps, TOTAL_FRAMES as InstructionOpsFrames } from "./InstructionOps";
 import { CpuStructure, TOTAL_FRAMES as CpuStructureFrames } from "./CpuStructure";
+import { CpuController, TOTAL_FRAMES as CpuControllerFrames } from "./CpuController";
+import { CpuInterrupt, TOTAL_FRAMES as CpuInterruptFrames } from "./CpuInterrupt";
+import { WhaleSheet } from "./CpuPipeline/Sheet";
+import { PipelineS00 } from "./CpuPipeline/Preview";
+import { CpuPipeline, TOTAL_FRAMES as CpuPipelineFrames } from "./CpuPipeline";
+import { CpuMulticore, TOTAL_FRAMES as CpuMulticoreFrames } from "./CpuMulticore";
 import { EternalSignalManga } from "./EternalSignal/manga";
 import { EternalSignalCover } from "./EternalSignal/cover";
 import { TOTAL_FRAMES as EternalSignalFrames } from "./EternalSignal/timeline";
@@ -226,6 +232,42 @@ const compositions: CompConfig[] = [
       "CPU 的结构（横版 1920×1080 · 3Blue1Brown 风格，接《指令操作码》）— 一条总线两种元件主线、五大部件到数据通路+控制器两分法、组合逻辑四件套（ALU/译码器/MUX/三态门）、时序逻辑与时钟、单总线逼出暂存器 T、控制器四步、8086 全景与指令队列、寄存器五类与可见性、CS:IP 拼二十位地址、段与栈帧与变址、标志寄存器 CF/OF 本质、8086 引脚复用、三列收口表",
   },
   {
+    id: "CpuController",
+    component: CpuController,
+    durationInFrames: CpuControllerFrames,
+    orientation: "landscape",
+    category: "video",
+    description:
+      "控制器（横版 1920×1080 · 3Blue1Brown 风格，接《CPU 的结构》）— 三个功能三个部件、三类控制信号、RTL 五个符号、取指六拍与执行五拍的控制信号表、硬布线组合逻辑与 FSM、微程序 CM/µPC/µIR/地址形成、公共取指微程序、指令/微指令/微命令三层、三种编码方式与位宽公式、硬布线 vs 微程序",
+  },
+  {
+    id: "CpuInterrupt",
+    component: CpuInterrupt,
+    durationInFrames: CpuInterruptFrames,
+    orientation: "landscape",
+    category: "video",
+    description:
+      "中断与异常（横版 1920×1080 · 亮色像素科技风）— 时间线主线、三个分类开关、中断 vs 异常的断点位置、向量表查表、中断隐指令三步、ISR 四条、断点 vs 现场、优先级与排队器、单级与多重嵌套、屏蔽字位图 0111=7、NMI 例外与收口表",
+  },
+  {
+    id: "CpuPipeline",
+    component: CpuPipeline,
+    durationInFrames: CpuPipelineFrames,
+    orientation: "landscape",
+    category: "video",
+    description:
+      "指令流水线（横版 1920×1080 · 亮色像素科技风 + 鲸鱼娘解说）— 五个阶段、单周期/多周期/流水线、时空图画法、流水段寄存器、吞吐率与加速比、结构冒险（资源重复/停顿）、数据冒险 RAW/WAR/WAW、停顿与三种前推、Load-Use、控制冒险三办法、超标量/超流水/VLIW",
+  },
+  {
+    id: "CpuMulticore",
+    component: CpuMulticore,
+    durationInFrames: CpuMulticoreFrames,
+    orientation: "landscape",
+    category: "video",
+    description:
+      "多处理机（横版 1920×1080 · 亮色像素科技风 + 鲸鱼娘解说）— 指令流×数据流的坐标系、弗林四类 SISD/SIMD/MISD/MIMD、SIMD 与 SIMT、物理核与逻辑核、超线程复制状态共享资源、并发与并行、共享内存多处理机与互连环瓶颈、三个易错点",
+  },
+  {
     id: "VirtualMemory",
     component: VirtualMemory,
     durationInFrames: VirtualMemoryFrames,
@@ -323,6 +365,24 @@ const compositions: CompConfig[] = [
     description: "像素到光子 — 一只橘猫的游戏图像史，正序：从 1970–1974 的黑白方块讲到 2023–2026 的神经渲染，含配音与底噪",
   },
 
+
+  // ---- 角色设定 / 单场预览（still 出图，不属于成片）----
+  {
+    id: "PipelineWhaleSheet",
+    component: WhaleSheet,
+    durationInFrames: 60,
+    orientation: "landscape",
+    category: "demo",
+    description: "鲸鱼娘角色设定图 — 弹性四拍 + 分层 + 色板（still 出图）",
+  },
+  {
+    id: "PipelineS00",
+    component: PipelineS00,
+    durationInFrames: 1200,
+    orientation: "landscape",
+    category: "demo",
+    description: "《指令流水线》s00 单场预览（含鲸鱼娘解说位）",
+  },
 
   // ---- 示例/模板 ----
   {
