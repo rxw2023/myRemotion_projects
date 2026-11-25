@@ -47,6 +47,8 @@ import { WhaleSheet } from "./CpuPipeline/Sheet";
 import { PipelineS00 } from "./CpuPipeline/Preview";
 import { CpuPipeline, TOTAL_FRAMES as CpuPipelineFrames } from "./CpuPipeline";
 import { CpuMulticore, TOTAL_FRAMES as CpuMulticoreFrames } from "./CpuMulticore";
+import { BusLab, TOTAL_FRAMES as BusLabFrames } from "./BusLab";
+import { BusIO, TOTAL_FRAMES as BusIOFrames } from "./BusIO";
 import { EternalSignalManga } from "./EternalSignal/manga";
 import { EternalSignalCover } from "./EternalSignal/cover";
 import { TOTAL_FRAMES as EternalSignalFrames } from "./EternalSignal/timeline";
@@ -266,6 +268,24 @@ const compositions: CompConfig[] = [
     category: "video",
     description:
       "多处理机（横版 1920×1080 · 亮色像素科技风 + 鲸鱼娘解说）— 指令流×数据流的坐标系、弗林四类 SISD/SIMD/MISD/MIMD、SIMD 与 SIMT、物理核与逻辑核、超线程复制状态共享资源、并发与并行、共享内存多处理机与互连环瓶颈、三个易错点",
+  },
+  {
+    id: "BusLab",
+    component: BusLab,
+    durationInFrames: BusLabFrames,
+    orientation: "landscape",
+    category: "video",
+    description:
+      "总线（横版 1920×1080 · Living Screencast 假录屏风）— 一台虚构的总线分析仪 BusLab，像素小人线仔在界面里搬数据：三条信号线（数据/地址/控制）、单总线/多总线/分层拓扑、总线事务四拍与总线周期、同步定时与等待周期、异步握手与三种互锁、突发传输、带宽公式与 DDR、四个易错点",
+  },
+  {
+    id: "BusIO",
+    component: BusIO,
+    durationInFrames: BusIOFrames,
+    orientation: "landscape",
+    category: "video",
+    description:
+      "I/O 系统（横版 1920×1080 · Living Screencast 第二集）— 同一台 BusLab 加 I/O 模块：接口的两侧与五个功能、三类端口与 MMIO/PMIO 编址、四种 I/O 方式的时间轴对比、查询与中断、DMA 的四个寄存器与三阶段、总线独占/周期挪用/分时复用、通道与 DMA 的区别",
   },
   {
     id: "VirtualMemory",
