@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-《永不消逝的电波》· 电台体 —— 多音色配音 / 电台滤镜 / 时间轴生成
+《永不消逝的电波》· 电台体 —— DeepSeek 配音 / 电台滤镜 / 时间轴生成
+
+引擎：DeepSeek TTS（/v1/tools/tts，只回 24 kHz 裸 PCM）。
+      它只有 stella（女，F0≈239）和 tide（男，F0≈102）两个嗓音，
+      角色的区别靠合成后重采样（rate）做——见 ROLES 的注释。
 
 用法：
     python scripts/eternal-signal/generate_tts.py            # 全部重生成
@@ -9,8 +13,8 @@
 
 设计要点（与科普视频的做法不同）：
   1. 一行一个音频文件。广播剧每行的音色、带宽、断裂位置都不同，不能整段合成。
-  2. 音色不是"角色身份证"，是"距离尺"：同一音色，越远越低、越慢、越窄。
-     所以 captain 与 captain2 共用 Yunjian，只降 pitch。
+  2. 音色不是"角色身份证"，是"距离尺"：同一副嗓子，越远越低、越慢、越窄。
+     所以 captain 与 captain2 共用 tide，只降 rate。
   3. "兹"不念。噪声由 numpy 在频域里做：带通、嘶声、断裂、静噪咔。
   4. 所有随机量用文本哈希做种子，重跑结果一致。
 
@@ -27,8 +31,10 @@ import hashlib
 import json
 import os
 import random
-import subprocess
 import sys
+import time
+import urllib.error
+import urllib.request
 import wave
 
 import numpy as np
@@ -36,14 +42,12 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from script_data import SCENES  # noqa: E402
 
-import edge_tts  # noqa: E402
-
-SR = 48000
+SR = 48000  # 成品采样率
+SR_SRC = 24000  # DeepSeek TTS 只返回 24 kHz / 16 bit / 单声道 PCM
 FPS = 30
-PROVIDER = os.environ.get("TTS_PROVIDER", "siliconflow")
-RATE_LIMIT = 3
-MAX_RETRIES = 6
-RETRY_BASE = 3.0
+RATE_LIMIT = 4
+MAX_RETRIES = 5
+RETRY_BASE = 2.5
 
 BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PUB = os.path.join(BASE, "public", "eternal-signal")
@@ -52,42 +56,53 @@ TMPV = os.path.join(BASE, ".tmp", "vo")
 TS_PATH = os.path.join(BASE, "src", "EternalSignal", "timeline.ts")
 META_PATH = os.path.join(PUB, "meta.json")
 
+
+def load_dotenv():
+    """读项目根的 .env。key 不写进脚本，避免跟仓库一起走。"""
+    env = {}
+    p = os.path.join(BASE, ".env")
+    if os.path.exists(p):
+        for ln in open(p, encoding="utf-8"):
+            ln = ln.strip()
+            if not ln or ln.startswith("#") or "=" not in ln:
+                continue
+            k, v = ln.split("=", 1)
+            env[k.strip()] = v.strip()
+    return env
+
+
+_DOTENV = load_dotenv()
+TTS_URL = os.environ.get("DEEPSEEK_TTS_URL") or _DOTENV.get(
+    "DEEPSEEK_TTS_URL", "https://api.deepseek.com/v1/tools/tts"
+)
+TTS_KEY = os.environ.get("DEEPSEEK_API_KEY") or _DOTENV.get("DEEPSEEK_API_KEY", "")
+
+
 # ---------------------------------------------------------------- 声部
 
 # 音色是"距离尺"，不是身份证。同一副嗓子，越远越低、越慢、越窄。
 #
-# CosyVoice2 没有 pitch 参数，所以"低"用离线变速做：shift<1 即降调并略延长，
-# 再用 atempo 把时长拉回原样（见 pitch_shift）。
+# DeepSeek TTS 只有两个嗓音（实测基频）：
+#   stella  女声  F0 ≈ 239 Hz
+#   tide    男声  F0 ≈ 102 Hz
+# 所以角色的区分全靠 rate 在合成后重采样：rate<1 降低音高并拉长，
+# 正好就是"更远、更老、更沉"的听感；rate>1 则更轻快。
 #
 # 两组刻意的"同一副嗓子"：
 #   ground / elder —— 几万年前通报"太阳已经死亡"，几万年后哄孩子睡觉
 #   captain / captain2 —— 同一条文明的接力，后者只低一代、慢一代
 ROLES = {
-    "nicolai":  dict(voice="alex",     speed=0.94, shift=1.00),
-    "ground":   dict(voice="benjamin", speed=1.00, shift=1.00),
-    "captain":  dict(voice="charles",  speed=0.98, shift=0.97),
-    "captain2": dict(voice="charles",  speed=0.90, shift=0.92),
-    "crew":     dict(voice="david",    speed=1.06, shift=1.00),
-    "colonist": dict(voice="claire",   speed=0.95, shift=1.00),
-    "elder":    dict(voice="benjamin", speed=0.90, shift=0.96),
-    "ai":       dict(voice="bella",    speed=1.04, shift=1.02),
-    "far":      dict(voice="anna",     speed=0.86, shift=0.95),
+    "nicolai":  dict(voice="tide",   rate=0.97),
+    "ground":   dict(voice="tide",   rate=0.94),
+    "captain":  dict(voice="tide",   rate=0.91),
+    "captain2": dict(voice="tide",   rate=0.84),
+    "crew":     dict(voice="tide",   rate=1.00),
+    "colonist": dict(voice="stella", rate=0.96),
+    "elder":    dict(voice="tide",   rate=0.86),
+    "ai":       dict(voice="stella", rate=1.03),
+    "far":      dict(voice="stella", rate=0.90),
 }
 
-SF_MODEL = "FunAudioLLM/CosyVoice2-0.5B"
-
-# 备用引擎：edge-tts（--provider edge）
-EDGE_VOICES = {
-    "nicolai": ("zh-CN-YunxiNeural", "-10%", "-30Hz"),
-    "ground": ("zh-CN-YunyangNeural", "+2%", "+0Hz"),
-    "captain": ("zh-CN-YunjianNeural", "-6%", "-20Hz"),
-    "captain2": ("zh-CN-YunjianNeural", "-14%", "-55Hz"),
-    "crew": ("zh-CN-YunjianNeural", "+6%", "+10Hz"),
-    "colonist": ("zh-CN-XiaoxiaoNeural", "-8%", "-5Hz"),
-    "elder": ("zh-CN-YunyangNeural", "-14%", "-40Hz"),
-    "ai": ("zh-CN-YunxiaNeural", "+4%", "-60Hz"),
-    "far": ("zh-CN-XiaoxiaoNeural", "-22%", "-45Hz"),
-}
 
 # fx -> 处理参数。lo/hi 是带通，hiss 是嘶声电平(dBFS)，clip 是软削波量，
 # flutter 是磁带抖动深度，drop 是断裂概率。
@@ -208,126 +223,66 @@ def save_wav(path, x):
         w.writeframes((d * 32767).astype("<i2").tobytes())
 
 
-def ffmpeg(*args):
-    subprocess.run(
-        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *args],
-        check=True,
-    )
+# ---------------------------------------------------------------- 合成（DeepSeek TTS）
 
 
-# ---------------------------------------------------------------- 合成
+def synth_deepseek(text, voice, timeout=90):
+    """一句一请求。返回 24 kHz 单声道 float32；失败返回 None。
 
-
-async def synth(text, voice, rate, pitch, out_mp3, timeout=75):
-    for attempt in range(1, MAX_RETRIES + 1):
-        try:
-
-            async def _run():
-                com = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
-                with open(out_mp3, "wb") as f:
-                    async for chunk in com.stream():
-                        if chunk["type"] == "audio":
-                            f.write(chunk["data"])
-
-            await asyncio.wait_for(_run(), timeout=timeout)
-            return True
-        except Exception as e:  # noqa: BLE001
-            if attempt == MAX_RETRIES:
-                print(f"  [FAIL] {os.path.basename(out_mp3)}: {type(e).__name__} {e}")
-                return False
-            await asyncio.sleep(RETRY_BASE * attempt + random.uniform(0, 1.5))
-    return False
-
-
-# ---------------------------------------------------------------- SiliconFlow
-
-
-def load_dotenv():
-    """读项目根的 .env。key 不写进脚本，避免跟仓库一起走。"""
-    env = {}
-    p = os.path.join(BASE, ".env")
-    if os.path.exists(p):
-        for ln in open(p, encoding="utf-8"):
-            ln = ln.strip()
-            if not ln or ln.startswith("#") or "=" not in ln:
-                continue
-            k, v = ln.split("=", 1)
-            env[k.strip()] = v.strip()
-    return env
-
-
-_DOTENV = load_dotenv()
-SF_KEY = os.environ.get("SILICONFLOW_API_KEY") or _DOTENV.get("SILICONFLOW_API_KEY", "")
-SF_BASE = (
-    os.environ.get("SILICONFLOW_BASE")
-    or _DOTENV.get("SILICONFLOW_BASE", "https://api.siliconflow.cn/v1")
-).rstrip("/")
-
-
-def synth_sf(text, voice, speed, out_mp3, timeout=90):
-    """SiliconFlow 的 /audio/speech。注意它只出 22050Hz 单声道 MP3，response_format 不生效。"""
-    import time
-    import urllib.error
-    import urllib.request
-
+    DeepSeek 的 /tools/tts 只回裸 PCM（24 kHz / 16 bit / mono），不返回字级时间戳，
+    所以时间轴只能按"每行一个文件"的实际时长累加——这正好是本片需要的粒度。
+    """
     body = json.dumps(
-        {
-            "model": SF_MODEL,
-            "voice": f"{SF_MODEL}:{voice}",
-            "input": text,
-            "response_format": "mp3",
-            "speed": speed,
-        },
+        {"text": text, "voice_id": voice, "format": "pcm", "filter_markdown": True},
         ensure_ascii=False,
     ).encode("utf-8")
+    headers = {"Authorization": f"Bearer {TTS_KEY}", "Content-Type": "application/json"}
 
     last = ""
     for attempt in range(1, MAX_RETRIES + 1):
-        req = urllib.request.Request(
-            f"{SF_BASE}/audio/speech",
-            data=body,
-            headers={"Authorization": f"Bearer {SF_KEY}", "Content-Type": "application/json"},
-            method="POST",
-        )
+        req = urllib.request.Request(TTS_URL, data=body, headers=headers, method="POST")
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                data = r.read()
-            if len(data) < 2000:
-                last = f"返回过小 ({len(data)}B)"
+                raw = r.read()
+            if len(raw) < 2000:
+                last = f"返回过小 ({len(raw)}B)"
             else:
-                with open(out_mp3, "wb") as f:
-                    f.write(data)
-                return True
+                return np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768.0
         except urllib.error.HTTPError as e:
             try:
-                msg = json.loads(e.read().decode("utf-8")).get("message", "")
+                msg = json.loads(e.read().decode("utf-8"))["error"]["message"]
             except Exception:  # noqa: BLE001
                 msg = ""
             last = f"HTTP {e.code} {msg}"
-            # 4xx 除了限流，重试没意义
             if 400 <= e.code < 500 and e.code != 429:
                 break
         except Exception as e:  # noqa: BLE001
             last = f"{type(e).__name__} {e}"
         time.sleep(RETRY_BASE * attempt + random.uniform(0, 1.2))
 
-    print(f"  [FAIL] {os.path.basename(out_mp3)}: {last}")
-    return False
+    print(f"  [FAIL] {text[:16]}: {last}")
+    return None
 
 
-def pitch_shift(src, dst, shift):
+def pitch_shift(x, rate):
     """
-    离线降调：asetrate 把采样率按 shift 缩放（音高变、时长也变），
-    再用 atempo=1/shift 把时长拉回原样。shift<1 就是"更低、但不变慢"。
+    重采样实现降调：rate<1 → 音高降、时长按 1/rate 拉长（更远、更慢、更沉）。
+
+    旧版靠 ffmpeg 的 asetrate + atempo 做"降调不变慢"，但本机 ffmpeg.exe 起不来；
+    而且这部片里"慢下来"本来就是距离感的一部分，所以直接不做时间补偿。
     """
-    if abs(shift - 1.0) < 1e-3:
-        os.replace(src, dst)
-        return
-    ffmpeg(
-        "-i", src,
-        "-filter:a", f"asetrate={int(SR * shift)},atempo={1.0 / shift:.6f},aresample={SR}",
-        "-ac", "1", "-c:a", "pcm_s16le", dst,
-    )
+    if abs(rate - 1.0) < 1e-3:
+        return x.astype(np.float32)
+    n_out = int(round(len(x) / rate))
+    idx = np.arange(n_out, dtype=np.float64) * rate
+    return np.interp(idx, np.arange(len(x), dtype=np.float64), x).astype(np.float32)
+
+
+def to_48k(x):
+    """24 kHz → 48 kHz。线性插值够用：后面的 bandpass 会把镜像滤掉。"""
+    n = int(round(len(x) * SR / SR_SRC))
+    idx = np.arange(n, dtype=np.float64) * (SR_SRC / SR)
+    return np.interp(idx, np.arange(len(x), dtype=np.float64), x).astype(np.float32)
 
 
 # ---------------------------------------------------------------- 底噪 / 爆炸
@@ -499,15 +454,12 @@ async def main():
     ap.add_argument("--reuse", action="store_true")
     ap.add_argument("--only-sfx", action="store_true")
     ap.add_argument("--only", nargs="*", default=None)
-    ap.add_argument("--provider", choices=["siliconflow", "edge"], default="siliconflow")
     args = ap.parse_args()
 
-    global PROVIDER
-    PROVIDER = args.provider
-    if PROVIDER == "siliconflow" and not SF_KEY:
-        print("缺少 SILICONFLOW_API_KEY（写进 .env 或设环境变量）")
+    if not TTS_KEY:
+        print("缺少 DEEPSEEK_API_KEY（写进 .env 或设环境变量）")
         return
-    print(f"引擎：{PROVIDER}")
+    print(f"引擎：deepseek · {TTS_URL}")
 
     os.makedirs(VO, exist_ok=True)
     os.makedirs(TMPV, exist_ok=True)
@@ -542,31 +494,14 @@ async def main():
                 print(f"[{key}] reuse  {len(x) / SR:5.2f}s  {item['text'][:18]}")
                 return
 
-            # 临时文件放 .tmp，且不删除：沙箱的批量删除守卫会在 os.remove 上掐掉进程
-            mp3 = os.path.join(TMPV, key + ".mp3")
-            raw = os.path.join(TMPV, key + ".raw.wav")
-            shifted = os.path.join(TMPV, key + ".shift.wav")
+            r = ROLES[item["role"]]
+            async with sem:
+                x24 = await asyncio.to_thread(synth_deepseek, item["text"], r["voice"])
+            if x24 is None:
+                return
+            # 降调在滤镜之前做：先把"距离"压进嗓子，再压进频带
+            x = to_48k(pitch_shift(x24, r["rate"]))
 
-            if PROVIDER == "siliconflow":
-                r = ROLES[item["role"]]
-                async with sem:
-                    ok = await asyncio.to_thread(
-                        synth_sf, item["text"], r["voice"], r["speed"], mp3
-                    )
-                if not ok:
-                    return
-                ffmpeg("-i", mp3, "-ac", "1", "-ar", str(SR), "-c:a", "pcm_s16le", raw)
-                # 降调在滤镜之前做：先把"距离"压进嗓子，再压进频带
-                pitch_shift(raw, shifted, r["shift"])
-            else:
-                voice, rate, pitch = EDGE_VOICES[item["role"]]
-                async with sem:
-                    ok = await synth(item["text"], voice, rate, pitch, mp3)
-                if not ok:
-                    return
-                ffmpeg("-i", mp3, "-ac", "1", "-ar", str(SR), "-c:a", "pcm_s16le", shifted)
-
-            x = load_wav(shifted)
             y = apply_fx(x, item["fx"], item["text"])
             save_wav(wav, y)
             async with lock:

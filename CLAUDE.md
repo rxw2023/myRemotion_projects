@@ -40,6 +40,38 @@ New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
 
 `npx remotion still ... .png` 不走 ffmpeg，所以不受影响 —— 这也是为什么"静帧能出、视频出不来"。
 
+### ⚠️ 2026-12 起：本机 esbuild 坏了，渲染要绕路
+
+`esbuild.exe` 在这台机器上一启动就 `0xC0000005`（exit `-1073741819`），
+所以 `pnpm run render` / `npx remotion` 会直接报 `The service was stopped`。
+现在用的是 TypeScript 编译器顶替 esbuild 的 shim：
+
+- 位置 `node_modules/.pnpm/esbuild@0.28.1/node_modules/esbuild/lib/main.js`
+  （原版备份在同目录 `main.orig.js`，恢复就拷回去）
+- shim 实现 `transform`（`ts.transpileModule`）与 `build`（只服务 `remotion.config.ts`）
+- `esbuild-wasm` 不行：Node 版还会 spawn 子进程，一样崩
+
+渲染命令因此改成（`--concurrency` 不要超过 2，多帧 `--sequence` 会中途崩）：
+
+```powershell
+$env:TEMP = Join-Path (Get-Location) ".tmp"; $env:TMP = $env:TEMP
+node node_modules/@remotion/cli/remotion-cli.js render PhySignal out/phy-signal.mp4 `
+  --concurrency=2 --browser-executable="C:\Program Files\Google\Chrome\Application\chrome.exe"
+```
+
+逐帧 `still` 是稳的，做静帧检查时优先用它。
+
+**静帧只用于检查，检查完就删。** `out/` 里只留成片（`.mp4`）和封面，不要堆 `vs-*.jpeg`、
+`s0x.jpeg` 这类临时图 —— 它们随时能从成片抽回来：
+
+```python
+import av
+c = av.open("out/net-stack.mp4")
+for i, f in enumerate(c.decode(video=0)):
+    if i == 2200:
+        f.to_image().save(".tmp/check.jpeg", quality=92); break
+```
+
 ## Architecture
 
 This is a **Remotion** video project — videos are authored as React components and rendered to MP4. Each video lives in `src/<VideoName>/index.tsx` and exports a `React.FC` (no props needed for TTS-driven videos).
@@ -119,6 +151,9 @@ Key Remotion APIs used: `useCurrentFrame`, `useVideoConfig`, `interpolate`, `spr
 - `ui.tsx` — `Desktop`（壁纸）、`Frame`（窗口：标题栏/标签条/状态栏）、`Captions`、`Chapter`、
   `KeyHud`、`TimeLapse`、`Vignette`、`Sfx`（8-bit 拟音）
 - `cues.tsx` — 字幕节拍上下文（与 px 各自独立，互不 import）
+- `box.tsx` — 通用零件箱：`Box`/`Card`/`Note`/`Tbl`/`Lines`/`Chip`/`Step` + 画布常量 `CX`/`CW`。
+  `NetFinal` 与 `NetDetail` 共用这一份（原来各有一份完全相同的 `parts.tsx`，2026-12 合并）。
+  注意 `NetAddr` 的 `parts.tsx` 已经分叉（多了 `Bits`），**不要**强行并过来。
 
 三条硬规矩：
 
@@ -140,6 +175,43 @@ Key Remotion APIs used: `useCurrentFrame`, `useVideoConfig`, `interpolate`, `spr
 - 吉祥物的落脚线要选在**字幕带之上**（本片定在 y=900，字幕约 930~990 浮动），
   并且反推镜头：想让她在画面里，`cy + 540/z ≥ 落脚 y`。这条约束会逼你把 z 压到 1.2–1.4。
 - **段宽决定字长**：窄色块（<60px）里只放 2–3 个字，否则标签会互相压。
+
+### 铜版画组件库（`src/shared/cp/`）
+
+第四套视觉语言，服务于《操作系统 · 三张图版》：
+
+- `tokens.ts` — 纸色 `P.paper`、墨 `P.ink`、水彩六色、字体 `F`（Bodoni / SimSun / 楷体）
+- `ink.tsx` — `ribbon`（变宽线）、`Cut`/`Ink`（逐段刻出）、`Tone`（三层排线 + 光照留白）、
+  `Edge`（闭合轮廓）、`hatchStrokes`/`arcStrokes`
+- `plate.tsx` — `Sheet`（纸 + 版痕 + 框线）、`CutText`（逐字凿）、`SvgLabel`（图内标注）、
+  `Roundel`、`Leader`、`PlateHead`
+- `wash.tsx` — `Wash` 水彩；`copper.tsx` — 铜板/雕刀/切屑；`art.tsx` — 器物 + `Camera`
+
+四条硬规矩：**文字不进 `<svg>`**（`CutText` 走独立 div 层，图内用 `SvgLabel`）、
+**闭合轮廓传 `opt.closed`**（否则接缝宽度归零成断口）、**镜头不包纸和版框**、
+**笔画必须是模块常量**（`WeakMap` 缓存按对象身份命中）。
+另：**压在 `Tone` 排线上的字一律带 `halo`**（`SvgLabel`/`Tag` 的可选参数，纸色描边），否则被斜线吃掉。
+
+这个系列已出四期：
+
+- 《三张图版》`src/CpOS/` — 概念 / 环境 / 结构（引擎的首发）
+- 《进程图版》`src/CpProc/` — 进程 / 调度 / 同步 / 死锁，11 幕
+- 《三道同步题》`src/CpSync/` — 生产者消费者 / 读者写者 / 哲学家，9 幕
+- 《内存图版》`src/CpMem/` — 连续 / 离散 / 虚拟 / 置换，13 幕
+- 《文件图版》`src/CpFs/` — 文件 / 目录 / 文件系统，14 幕
+- 《设备图版》`src/CpIO/` — I/O 设备 / 设备管理 / 磁盘调度，14 幕
+
+配套新增：
+
+- `shared/cp/subs.tsx` — 字幕带：硬切、纸晕、`CueLike` 不反向依赖某一期
+- `shared/cp/parts.tsx` — 通用零件箱（`Head`/`Card`/`Node`/`Badge`/`Elbow`/`ArcArrow`/
+  `Axis`/`Bar`/`CodeLine`/`Tag`/`Num`/`Disk`/`Seal`/`MemBar`/`Table`/`RefRow`）。
+  第三期时从 `CpProc/` 提到 shared；第四期补了内存章节三件（内存条、等宽表、引用串）。
+
+三条通用坑：填色不能压字（要么挖纸色 cartouche，要么改水彩晕）、y≥854 是字幕带不许放正文、
+深色块上的标签要阴刻。另：`Colophon`/`CutText` 是 div，放进 `<svg>` 会被静默丢弃。
+
+详见 `docs/CP.md`（引擎）、`docs/CP-PROC.md`、`docs/CP-SYNC.md`、`docs/CP-MEM.md`、`docs/CP-FS.md`、`docs/CP-IO.md`。
 
 ### Static Assets
 
