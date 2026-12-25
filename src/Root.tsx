@@ -15,6 +15,8 @@ import { ComputerStructure } from "./ComputerStructure";
 import { ComputerStructureCover } from "./ComputerStructure/Cover";
 import { PerformanceMetrics, TOTAL_FRAMES as PerformanceMetricsFrames } from "./PerformanceMetrics";
 import { ErisPet } from "./ErisPet";
+import { XiaoLuDemo, TOTAL_FRAMES as XiaoLuDemoFrames } from "./XiaoLuDemo";
+import { XiaoLuPoses, POSE_SHOWCASE_FRAMES } from "./XiaoLuPoses";
 import { MemoryOrganization } from "./MemoryOrganization";
 import { ExternalStorage } from "./ExternalStorage";
 import { FrontendIsms, TOTAL_FRAMES as FrontendIsmsFrames } from "./FrontendIsms";
@@ -166,6 +168,24 @@ const compositions: CompConfig[] = [
     orientation: "portrait",
     category: "video",
     description: "桌宠口腔可爱动画",
+  },
+  {
+    id: "XiaoLuDemo",
+    component: XiaoLuDemo,
+    durationInFrames: XiaoLuDemoFrames,
+    orientation: "landscape",
+    category: "demo",
+    description:
+      "小陆 · 知识科普 demo — 地球为什么是圆的（DeepSeek TTS 逐句配音 + 表情交叉淡化 + 嘴型轨道）",
+  },
+  {
+    id: "XiaoLuPoses",
+    component: XiaoLuPoses,
+    durationInFrames: POSE_SHOWCASE_FRAMES,
+    orientation: "landscape",
+    category: "demo",
+    description:
+      "小陆 · 通用姿势库展示 — 挥手 / 思考 / 提问 / 指向 / 强调，局部补丁帧叠在无手底图上，切换不闪",
   },
   {
     id: "FrontendIsms",

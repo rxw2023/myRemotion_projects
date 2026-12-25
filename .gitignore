@@ -47,3 +47,8 @@ docs/
 # Python caches from scripts/ (edge-tts + prep scripts)
 __pycache__/
 *.pyc
+
+# AI 生成工作目录：概念图 / raw 中间图 / .miora 工程源文件。
+# 成品切片在 public/shared/，这里只留本地草稿，不随仓库同步。
+generated-images/
+*.miora
