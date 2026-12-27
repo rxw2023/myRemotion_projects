@@ -139,6 +139,16 @@ Key Remotion APIs used: `useCurrentFrame`, `useVideoConfig`, `interpolate`, `spr
 `Track` / `Pulse` / `BitRow` 是讲中断、流水线、Cache 位域这类内容的通用件。
 与 `shared/b3b` 完全并行，互不 import。
 
+### 浅色工程笔记令牌（`src/shared/notebook/`）
+
+服务于《整数与浮点数表示》《运算电路》《TCP 可靠传输》《虚拟存储器》这类
+"浅色工程笔记"视频（细线、圆角、柔和投影、单色高亮，与 px 的硬边像素互斥）：
+
+- `tokens.ts` — 公共色板 `T`（方格纸 `#F4F6F9` + 六色语义 + JetBrains Mono / 思源黑体）与 `clamp`
+- 各集 `tokens.ts` 只留本片画幅常量（`W` / `CONTENT_H` / `SCENE_TOTAL`），色板一律 `export *` 自公共库
+- `components.tsx` 仍是各集自有母题零件（比特网格、泳道时序、页表），未合并；
+  新一期同风格视频直接从 `shared/notebook` 引色板，不要再抄一份 tokens
+
 ### 假录屏组件库（`src/shared/ls/`）
 
 第三套视觉语言，服务于《总线》这类"Living Screencast"：
