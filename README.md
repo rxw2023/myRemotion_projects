@@ -68,15 +68,13 @@ pip install edge-tts mutagen
 python -X utf8 scripts/*/generate*.py
 ```
 
-`public/**/*.mp3` 已在 `.gitignore` 里忽略，所以 clone 后要先生成音频再渲染，否则 `staticFile()` 找不到文件。以《像素到光子》（`GameCatEra`）为例：
+`public/**/*.mp3` 已在 `.gitignore` 里忽略，所以 clone 后要先生成音频再渲染，否则 `staticFile()` 找不到文件。以《TCP 可靠传输》（`TCPBasics`）为例：
 
 ```bash
-python -X utf8 scripts/game-cat-era/generate_audio.py              # 旁白 + 底噪，一次生成
-python -X utf8 scripts/game-cat-era/generate_audio.py --only-voice # 只重新生成旁白
-python -X utf8 scripts/game-cat-era/generate_audio.py --only-noise # 只重新生成底噪
+python -X utf8 scripts/tcp-basics/generate_tts.py    # 每场景一个 mp3，并生成 src/TCPBasics/timings.ts
 ```
 
-脚本会从 `src/GameCatEra/data.ts` 里按顺序抓取 12 条 `narration` 作为旁白文本，改字幕文案后重跑即可保持配音同步。BGM 同样不入库，自己放一首到 `public/game-cat-era/bgm.mp3` 就能带上。
+脚本逐句生成 `public/tcp-basics/s00.mp3 … s19.mp3`，字幕 cue 帧自动写入 `src/TCPBasics/timings.ts`；改旁白文案后重跑即可保持配音同步。BGM 同样不入库，自己放一首到 `public/<name>/bgm.mp3` 就能带上。
 
 ## 共享组件
 
@@ -89,6 +87,21 @@ python -X utf8 scripts/game-cat-era/generate_audio.py --only-noise # 只重新�
 
 `src/shared/brand.ts`：
 - **CHANNEL** — 频道品牌实测值（`handle` / `sign` / `colors.seal|paper|ink`），封面等静态帧共用；配图在 `public/shared/avatar.jpg`
+
+## 视觉模板体系
+
+合集按内容类型使用 8 套视觉模板，其中 6 套已沉淀为 `src/shared/` 公共组件库（改一处、全系列生效）：
+
+| 模板 | 公共库 | 代表作 | 渲染实例 |
+| --- | --- | --- | --- |
+| 通用竖版科普 | `shared/components` | 《计算机性能指标》 | <img src="readme-images/template-classic.png" width="150"> |
+| 3Blue1Brown 深灰底 | `shared/b3b` | 《指令系统 · ISA 与 CISC/RISC》 | <img src="readme-images/template-b3b.png" width="150"> |
+| 亮色像素 | `shared/px` | 《中断与异常》 | <img src="readme-images/template-px.png" width="150"> |
+| Living Screencast 假录屏 | `shared/ls` | 《总线》 | <img src="readme-images/template-ls.png" width="150"> |
+| 铜版画 | `shared/cp` | 《操作系统 · 三张图版》 | <img src="readme-images/template-cp.png" width="150"> |
+| 浅色工程笔记 | `shared/notebook` | 《TCP 可靠传输》 | <img src="readme-images/template-notebook.png" width="150"> |
+| 新粗野主义 | 单集定制 | 《Cache 缓存》 | <img src="readme-images/template-neobrutalism.png" width="150"> |
+| 50 风格卡片展示 | 单集定制 | 《50 种前端设计主义》 | <img src="readme-images/template-frontendisms.png" width="150"> |
 
 ## 技术栈
 
