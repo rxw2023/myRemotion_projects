@@ -14,19 +14,10 @@ import { StorageKnowledge } from "./StorageKnowledge";
 import { ComputerStructure } from "./ComputerStructure";
 import { ComputerStructureCover } from "./ComputerStructure/Cover";
 import { PerformanceMetrics, TOTAL_FRAMES as PerformanceMetricsFrames } from "./PerformanceMetrics";
-import { ErisPet } from "./ErisPet";
-import { XiaoLuDemo, TOTAL_FRAMES as XiaoLuDemoFrames } from "./XiaoLuDemo";
-import { XiaoLuPoses, POSE_SHOWCASE_FRAMES } from "./XiaoLuPoses";
 import { MemoryOrganization } from "./MemoryOrganization";
 import { ExternalStorage } from "./ExternalStorage";
 import { FrontendIsms, TOTAL_FRAMES as FrontendIsmsFrames } from "./FrontendIsms";
-import DualVectorFoil, { TOTAL_FRAMES as DualVectorFoilFrames } from "./DualVectorFoil";
 import { CachePrinciple, TOTAL_FRAMES as CachePrincipleFrames } from "./CachePrinciple";
-import { GameCatEra, GameCatEraFrames } from "./GameCatEra";
-import {
-  ItomoriNight,
-  TOTAL_FRAMES as ItomoriNightFrames,
-} from "./ItomoriNight";
 import {
   IntegerFloatRepr,
   TOTAL_FRAMES as IntegerFloatReprFrames,
@@ -67,9 +58,6 @@ import { NetStack, TOTAL_FRAMES as NetStackFrames } from "./NetStack";
 import { AppLayer, TOTAL_FRAMES as AppLayerFrames } from "./AppLayer";
 import { NetFinal, TOTAL_FRAMES as NetFinalFrames } from "./NetFinal";
 import { NetDetail, TOTAL_FRAMES as NetDetailFrames } from "./NetDetail";
-import { EternalSignalManga } from "./EternalSignal/manga";
-import { EternalSignalCover } from "./EternalSignal/cover";
-import { TOTAL_FRAMES as EternalSignalFrames } from "./EternalSignal/timeline";
 
 // ==================== 配置类型 ====================
 
@@ -160,32 +148,6 @@ const compositions: CompConfig[] = [
     orientation: "portrait",
     category: "video",
     description: "计算机性能指标科普",
-  },
-  {
-    id: "ErisPet",
-    component: ErisPet,
-    durationInFrames: 420,
-    orientation: "portrait",
-    category: "video",
-    description: "桌宠口腔可爱动画",
-  },
-  {
-    id: "XiaoLuDemo",
-    component: XiaoLuDemo,
-    durationInFrames: XiaoLuDemoFrames,
-    orientation: "landscape",
-    category: "demo",
-    description:
-      "小陆 · 知识科普 demo — 地球为什么是圆的（DeepSeek TTS 逐句配音 + 表情交叉淡化 + 嘴型轨道）",
-  },
-  {
-    id: "XiaoLuPoses",
-    component: XiaoLuPoses,
-    durationInFrames: POSE_SHOWCASE_FRAMES,
-    orientation: "landscape",
-    category: "demo",
-    description:
-      "小陆 · 通用姿势库展示 — 挥手 / 思考 / 提问 / 指向 / 强调，局部补丁帧叠在无手底图上，切换不闪",
   },
   {
     id: "FrontendIsms",
@@ -440,69 +402,6 @@ const compositions: CompConfig[] = [
     description:
       "指令系统 · ISA 与 CISC/RISC（横版 1920×1080 · 3Blue1Brown 风格，接《数据对齐与结构体填充》）— ISA 是软硬件契约、七项内容、规定做什么不规定怎么做、一条 x86 对八条 MIPS、CISC 五特征与变长指令、RISC 五特征与寄存器阵列、有效地址拆解、定长与流水线、七行对照表",
   },
-  {
-    id: "DualVectorFoil",
-    component: DualVectorFoil,
-    durationInFrames: DualVectorFoilFrames,
-    orientation: "landscape",
-    category: "video",
-    description: "二向箔 · 太阳系二维化 — 三体系列名场面，3D可视化重现",
-  },
-
-  // ---- 漫画版（唯一版本，电台体旧版已归档至 src/EternalSignal/legacy-radio）----
-  {
-    id: "EternalSignal",
-    component: EternalSignalManga,
-    durationInFrames: EternalSignalFrames,
-    orientation: "landscape",
-    category: "video",
-    description:
-      "永不消逝的电波 · 漫画版 — 51 张生成分镜 / 黑白网点 / 只出现剪影与背影 / 10 幕 92 行台词 / 7:54",
-  },
-
-  // ---- 封面（静态帧，still 出图）----
-  {
-    // npx remotion still EternalSignalCover out/cover-wide.png
-    id: "EternalSignalCover",
-    component: EternalSignalCover,
-    durationInFrames: 1,
-    orientation: "landscape",
-    category: "demo",
-    description: "《永不消逝的电波》封面 1920×1080（still 出图）",
-  },
-  {
-    // npx remotion still EternalSignalCoverTall out/cover-tall.png
-    id: "EternalSignalCoverTall",
-    component: EternalSignalCover,
-    durationInFrames: 1,
-    orientation: "portrait",
-    category: "demo",
-    description: "《永不消逝的电波》封面 1080×1920（still 出图）",
-  },
-
-  // ---- 横版视频：三维微缩景观 ----
-  {
-    id: "ItomoriNight",
-    component: ItomoriNight,
-    durationInFrames: ItomoriNightFrames,
-    orientation: "landscape",
-    category: "video",
-    description:
-      "系守湖四季 · 微缩模型 — 三渲二日式动画夜景空镜，环形山峦环抱一片正圆陨石湖，御神体山丘、鸟居岩腔与湖畔小镇，春樱夏萤秋叶冬雪各环绕一周",
-  },
-
-
-  // ---- 横版纪录片：正序 ----
-  {
-    id: "GameCatEra",
-    component: GameCatEra,
-    durationInFrames: GameCatEraFrames,
-    orientation: "landscape",
-    category: "video",
-    description: "像素到光子 — 一只橘猫的游戏图像史，正序：从 1970–1974 的黑白方块讲到 2023–2026 的神经渲染，含配音与底噪",
-  },
-
-
   // ---- 角色设定 / 单场预览（still 出图，不属于成片）----
   {
     id: "PipelineWhaleSheet",
