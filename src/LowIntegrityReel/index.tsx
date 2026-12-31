@@ -21,9 +21,9 @@ const ACT_COMPONENTS: Record<(typeof SCENES)[number]["id"], React.FC<{ start: nu
 };
 
 /**
- * 《DeepSeek Harness 打不开》30s 五场 Explainer（新粗野主义）
+ * 《DeepSeek Harness 打不开》45s 五场 Explainer（新粗野主义）
  *
- * 1920×1080 / 30fps / 120 BPM / 900 帧 = 30.0s
+ * 1920×1080 / 30fps / 120 BPM / 1350 帧 = 45.0s
  * 问题 → 我做什么 → 三步 → 一个证据 → 落款
  *
  * 声音：master.wav 为成品母带（配乐 + 旁白 + 设计音效，软限幅到 -0.5 dBFS）。

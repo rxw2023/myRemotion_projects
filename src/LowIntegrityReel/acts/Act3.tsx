@@ -4,18 +4,21 @@ import { F, K, sh, stroke } from "../tokens";
 import { Asterisk, Confetti, DigitRoll, Icon, Paper, ramp, Ring, shakeAt, Slam, sp, Stage, Sticker } from "../parts";
 
 // ==========================================================================
-// S3 · 600–780f（20.0–26.0s） 一个证据：8192 MEDIUM → 窗口回来了 → exit 0
-//   l07 610–670 "8192，Medium。"
-//   l08 678–742 "窗口回来了，exit 0。"
+// S3 · 900–1155f（30.0–38.5s） 一个证据：8192 MEDIUM → 帮手全起来 → 窗口回来 → exit 0
+//   l09 907–953  "8192，Medium。"
+//   l10 960–1061 "主进程、渲染、GPU，全都起来了。"
+//   l11 1067–1132 "窗口回来了，exit 0。"
 // ==========================================================================
 
-const T_ROLL = 605;
-const T_MEDIUM = 646;
-const T_SID = 652;
-const T_WIN = 680;
-const T_BANNER = 700;
-const T_OPENED = 702;
-const T_EXIT0 = 724;
+const T_ROLL = 905;
+const T_MEDIUM = 936;
+const T_SID = 942;
+const T_WIN = 962;
+const T_CHIP0 = 964;
+const T_CHIP_GAP = 18;
+const T_BANNER = 1066;
+const T_OPENED = 1068;
+const T_EXIT0 = 1098;
 
 const WIN = { x: 980, y: 166, w: 860, h: 624 };
 
@@ -49,7 +52,7 @@ export const Act3: React.FC<{ start: number }> = ({ start }) => {
 
         <Stage dx={shake.x + winShake.x} dy={shake.y + winShake.y}>
           {/* ---------------- 左：8192 ---------------- */}
-          <div style={{ position: "absolute", left: 76, top: 150, opacity: ramp(g, 602, 4) }}>
+          <div style={{ position: "absolute", left: 76, top: 150, opacity: ramp(g, 902, 4) }}>
             <DigitRoll g={g} at={T_ROLL} dur={24} from="4096" to="8192" size={282} color={K.ink} shadow={sh(9, K.paper)} />
           </div>
 
@@ -68,7 +71,7 @@ export const Act3: React.FC<{ start: number }> = ({ start }) => {
           <div style={{ position: "absolute", left: 90, top: 628, display: "flex", alignItems: "center", gap: 14, opacity: ramp(g, T_SID, 6) }}>
             <Icon file="check.png" size={56} />
             <span style={{ fontFamily: F.mono, fontWeight: 700, fontSize: 34, color: K.ink, letterSpacing: 0.5 }}>S-1-16-8192</span>
-            <span style={{ fontFamily: F.ui, fontWeight: 900, fontSize: 34, color: K.ink, letterSpacing: 1 }}>· 窗口回来了</span>
+            <span style={{ fontFamily: F.ui, fontWeight: 900, fontSize: 34, color: K.ink, letterSpacing: 1, opacity: ramp(g, T_BANNER, 5) }}>· 窗口回来了</span>
           </div>
 
           {/* exit 0 黑牌 */}
@@ -88,7 +91,7 @@ export const Act3: React.FC<{ start: number }> = ({ start }) => {
 
           {/* 窗口位：虚线占位（等窗口回来） */}
           {g < T_WIN ? (
-            <div style={{ position: "absolute", left: WIN.x, top: WIN.y, width: WIN.w, height: WIN.h, boxSizing: "border-box", border: `4px dashed ${K.ink}`, background: "rgba(255,255,255,0.28)", opacity: Math.min(1, (g - 606) / 6) * Math.max(0, 1 - (g - (T_WIN - 4)) / 4), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18 }}>
+            <div style={{ position: "absolute", left: WIN.x, top: WIN.y, width: WIN.w, height: WIN.h, boxSizing: "border-box", border: `4px dashed ${K.ink}`, background: "rgba(255,255,255,0.28)", opacity: Math.min(1, (g - 906) / 6) * Math.max(0, 1 - (g - (T_WIN - 4)) / 4), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18 }}>
               <Icon file="window.png" size={150} style={{ filter: "grayscale(1)", opacity: 0.55 }} />
               <span style={{ fontFamily: F.mono, fontWeight: 700, fontSize: 34, letterSpacing: 5, color: K.ink }}>WAITING FOR WINDOW…</span>
             </div>
@@ -161,7 +164,7 @@ export const Act3: React.FC<{ start: number }> = ({ start }) => {
                   {/* 进程条 */}
                   <div style={{ display: "flex", gap: 10 }}>
                     {PROC.map((p, i) => {
-                      const at = T_BANNER + 4 + i * 4;
+                      const at = T_CHIP0 + i * T_CHIP_GAP;
                       const s = sp(g, at, { damping: 11, stiffness: 240, mass: 0.6 });
                       return (
                         <div key={p} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, border: `4px solid ${K.ink}`, background: K.white, fontFamily: F.mono, fontWeight: 700, fontSize: 24, color: K.ink, padding: "6px 0 8px", opacity: Math.min(1, Math.max(0, (g - at) / 3)), transform: `scale(${0.6 + 0.4 * s})` }}>

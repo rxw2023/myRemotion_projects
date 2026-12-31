@@ -1,7 +1,7 @@
 // ==========================================================================
-// 《DeepSeek Harness 打不开》30s 五场 Explainer · 设计令牌
+// 《DeepSeek Harness 打不开》45s 五场 Explainer · 设计令牌
 //
-// 1920×1080 · 30fps · 120 BPM（1 拍 = 15 帧）· 30s = 900 帧
+// 1920×1080 · 30fps · 120 BPM（1 拍 = 15 帧）· 45s = 1350 帧
 // 语言：新粗野主义（neo-brutalism）—— 奶油纸底 + 墨黑粗边 + 硬投影（无模糊）
 //       大色块 / 贴纸 / 倾斜 / 巨型数字；真实图标（DeepSeek / Electron /
 //       Windows 11 文件夹与窗口 / Fluent 图标）。
@@ -12,7 +12,7 @@ export const H = 1080;
 export const FPS = 30;
 export const BPM = 120;
 export const BEAT = 15; // 120 BPM @ 30fps
-export const TOTAL_FRAMES = 900; // 30.0s
+export const TOTAL_FRAMES = 1350; // 45.0s
 
 export const K = {
   paper: "#F2ECDD",

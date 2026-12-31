@@ -1,15 +1,15 @@
 """
-Compose and synthesise the original 30s score for《DeepSeek Harness 打不开》.
+Compose and synthesise the original 45s score for《DeepSeek Harness 打不开》.
 
 Everything is generated from scratch with numpy/scipy: no samples, no external
-audio, no licensing worries. 120 BPM, 4/4, exactly 30.0s (15 bars, 60 beats).
+audio, no licensing worries. 120 BPM, 4/4, exactly 45.0s (90 beats).
 
 Sections (beats are 0.5s):
-  S0 problem   beats  0-15   tense Dm groove, exits on the exit-3 hit (12.13)
-  S1 what      beats 15-26   clap + offbeat bass + 16th arps, LOW stamp (22.93)
-  S2 steps     beats 26-40   rolling 16th bass, full groove, step hit (26.53)
-  S3 proof     beats 40-52   F-major lift, bells + arps, window hit (45.33)
-  S4 sign-off  beats 52-60   half-time resolve, final hit (57.07 = 856f), tail
+  S0 problem   beats  0-23   tense Dm groove, exit-3 hit (12.13), restart (14.8)
+  S1 what      beats 23-43   clap + offbeat bass + 16th arps, LOW stamp (38.13)
+  S2 steps     beats 43-60   rolling 16th bass, full groove, build into proof
+  S3 proof     beats 60-77   F-major lift, bells + arps, window (64.13), banner (71.07), exit0 (73.2)
+  S4 sign-off  beats 77-90   half-time resolve, final hit (86.0), tail to 45s
 
 Output: public/low-integrity-reel/score.wav  (48kHz stereo 16-bit)
 Also prints section RMS/peak so the mix can be sanity-checked without listening.
@@ -24,14 +24,15 @@ SR = 48000
 BPM = 120.0
 BEAT = 60.0 / BPM           # 0.5 s
 BAR = 4.0 * BEAT            # 2.0 s
-BARS = 15
-DUR = BARS * BAR            # 30.0 s
+BARS = 23
+DUR = 45.0                  # 90 beats (22.5 bars), tail trimmed at 45.0s
 N = int(round(DUR * SR))
 
-SEC_BEATS = [0, 15, 26, 40, 52, 60]   # scene boundaries in beats
+SEC_BEATS = [0, 23, 43, 60, 77, 90]   # scene boundaries in beats
 VO_INTERVALS = [  # seconds -- used only to duck the music under the voice
-    (0.40, 2.75), (2.93, 7.10), (7.73, 9.63), (9.87, 12.60), (13.27, 16.07),
-    (16.33, 17.77), (18.00, 19.57), (20.33, 22.33), (22.60, 24.73), (26.20, 28.97),
+    (0.33, 2.83), (2.93, 7.17), (7.30, 11.20), (11.70, 13.63), (13.77, 16.97),
+    (17.13, 20.20), (21.70, 24.23), (24.40, 26.00), (26.17, 27.77), (30.23, 31.80),
+    (32.00, 35.40), (35.57, 37.77), (38.67, 41.07), (41.33, 44.03),
 ]
 
 OUT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "public", "low-integrity-reel")
@@ -46,7 +47,7 @@ CHORDS = {
     "F": {"root": 41, "notes": [65, 69, 72]},
     "C": {"root": 36, "notes": [60, 64, 67]},
 }
-PROG = ["Dm", "Dm", "Bb", "C", "F", "C", "Dm", "Bb", "F", "C", "F", "C", "Bb", "F", "F"]
+PROG = ["Dm", "Dm", "Bb", "C", "Dm", "Dm", "Bb", "C", "F", "C", "Dm", "Bb", "F", "C", "F", "C", "F", "C", "Bb", "F", "F", "F", "F"]
 
 
 def hz(m):
@@ -256,12 +257,12 @@ def impact(vel=1.0, sub_from=110.0, sub_to=36.0, dur=2.2):
 
 
 # ==========================================================================
-# Build the arrangement — 30.0s / 120 BPM / 15 bars / 60 beats
-#   S0  0-15   problem   : 4-on-floor + rim, tense Dm, exit-3 hit at 12.13
-#   S1 15-26   what I do : clap + offbeat bass + 16th arps, LOW stamp at 22.93
-#   S2 26-40   steps     : rolling 16th bass, full groove, three step hits
-#   S3 40-52   proof     : F-major lift, bells + arps, window at 45.33
-#   S4 52-60   sign-off  : half-time resolve, final hit at 57.07 (856f)
+# Build the arrangement — 45.0s / 120 BPM / 90 beats
+#   S0 problem  0-23   : 4-on-floor + rim; exit-3 hit at 12.13, restart at 14.8
+#   S1 what    23-43   : clap + offbeat bass + 16th arps; LOW stamp at 38.13
+#   S2 steps   43-60   : rolling 16th bass, full groove, build into proof
+#   S3 proof   60-77   : F-major lift, bells + arps; window 64.13, banner 71.07, exit0 73.2
+#   S4 sign    77-90   : half-time resolve; final hit at 86.0, tail to 45s
 # ==========================================================================
 drums = Bus("drums")
 bass = Bus("bass")
@@ -281,32 +282,32 @@ def add_kick(beat, vel=1.0):
 
 
 # ---------- drums ----------
-# S0 problem 0..15
+# S0 problem 0..23
 drums.add(crash(0.55, 1.6), 0.0)
-for b in range(0, 13):
-    add_kick(b, 1.0 if b == 0 else 0.92)
-for b in [2.75, 7.75, 10.75]:
+for b in range(0, 23):
+    add_kick(b, 1.0 if b in (0, 13) else 0.92)
+for b in [2.75, 7.75, 10.75, 14.75, 18.75, 21.75]:
     add_kick(b, 0.5)
-for b in range(13, 15):
-    add_kick(b, 0.9)
-for b in np.arange(0.0, 15.0, 0.25):
+for b in np.arange(0.0, 23.0, 0.25):
     s = int(round((b % 1.0) * 4))
     v = [0.6, 0.24, 0.44, 0.24][s]
     if b < 4:
         v *= 0.78
     drums.add(hat(v), K(b), 1.0, pan=0.28 if int(round(b * 4)) % 2 else -0.28)
-for b in [1, 3, 5, 7, 9, 11, 13]:
+for b in range(1, 23, 2):
     drums.add(clap(0.72), K(b), 1.0)
-for b in range(0, 8):
+for b in range(0, 12):
     drums.add(rim(0.3), K(b + 0.5), 1.0, pan=-0.15)
-# fill 13..15
-for i, b in enumerate(np.arange(13.0, 15.0, 0.25)):
+for b in range(13, 23):
+    drums.add(hat(0.42, open_=True), K(b + 0.5), 1.0)
+# fill 21..23
+for i, b in enumerate(np.arange(21.0, 23.0, 0.25)):
     drums.add(snare(0.28 + 0.62 * (i / 7) ** 1.3), K(b))
-fx.add(riser(2.0, 0.85), K(13), 1.0)
+fx.add(riser(2.0, 0.85), K(21), 1.0)
 
-# S1 what I do 15..26
-drums.add(crash(0.6), K(15))
-for b in range(15, 26):
+# S1 what 23..43
+drums.add(crash(0.6), K(23))
+for b in range(23, 43):
     add_kick(b, 0.98)
     for s in range(4):
         drums.add(hat([0.85, 0.32, 0.55, 0.32][s]), K(b + s * 0.25), 1.0, pan=0.25 if s % 2 else -0.25)
@@ -315,13 +316,13 @@ for b in range(15, 26):
         drums.add(clap(0.8), K(b))
     if b % 4 == 2:
         add_kick(b + 0.75, 0.5)
-for i, b in enumerate(np.arange(25.0, 26.0, 0.25)):
+for i, b in enumerate(np.arange(42.0, 43.0, 0.25)):
     drums.add(snare(0.35 + 0.55 * (i / 3)), K(b))
-fx.add(riser(1.5, 0.8), K(24.5), 1.0)
+fx.add(riser(1.5, 0.8), K(41.5), 1.0)
 
-# S2 steps 26..40
-drums.add(crash(0.7), K(26))
-for b in range(26, 38):
+# S2 steps 43..60
+drums.add(crash(0.7), K(43))
+for b in range(43, 58):
     add_kick(b, 1.0)
     for s in range(4):
         drums.add(hat([0.95, 0.38, 0.62, 0.38][s]), K(b + s * 0.25), 1.0, pan=0.3 if s % 2 else -0.3)
@@ -330,15 +331,15 @@ for b in range(26, 38):
         drums.add(clap(0.85), K(b))
     if b % 4 == 2:
         add_kick(b + 0.75, 0.55)
-for b in range(38, 40):
+for b in range(58, 60):
     add_kick(b, 0.95)
-for i, b in enumerate(np.arange(38.0, 40.0, 0.25)):
+for i, b in enumerate(np.arange(58.0, 60.0, 0.25)):
     drums.add(snare(0.25 + 0.65 * (i / 7) ** 1.3), K(b))
-fx.add(riser(2.0, 0.95), K(38), 1.0)
+fx.add(riser(2.0, 0.95), K(58), 1.0)
 
-# S3 proof 40..52
-drums.add(crash(0.8), K(40))
-for b in range(40, 51):
+# S3 proof 60..77
+drums.add(crash(0.8), K(60))
+for b in range(60, 75):
     add_kick(b, 0.95)
     for s in range(4):
         drums.add(hat([0.95, 0.4, 0.66, 0.42][s]), K(b + s * 0.25), 1.0, pan=0.3 if s % 2 else -0.3)
@@ -347,60 +348,66 @@ for b in range(40, 51):
         drums.add(clap(0.82), K(b))
     if b % 4 == 1:
         add_kick(b + 0.75, 0.48)
-for i, b in enumerate(np.arange(51.0, 52.0, 0.25)):
-    drums.add(snare(0.25 + 0.6 * (i / 3)), K(b))
-fx.add(riser(1.0, 0.8), K(51), 1.0)
+for b in range(75, 77):
+    add_kick(b, 0.95)
+for i, b in enumerate(np.arange(75.0, 77.0, 0.25)):
+    drums.add(snare(0.25 + 0.65 * (i / 7) ** 1.3), K(b))
+fx.add(riser(2.0, 0.9), K(75), 1.0)
 
-# S4 sign-off 52..60
-drums.add(crash(0.6), K(52))
-for b in [52, 53, 54, 56]:
+# S4 sign-off 77..90
+drums.add(crash(0.6), K(77))
+for b in [77, 78, 80, 82, 84, 85]:
     add_kick(b, 0.9)
-for b in range(52, 57):
-    for s in range(4):
-        drums.add(hat([0.68, 0.3, 0.48, 0.3][s]), K(b + s * 0.25), 1.0, pan=0.25 if s % 2 else -0.25)
-for b in [53, 55]:
+for b in [79, 83]:
     drums.add(clap(0.72), K(b))
-for i, b in enumerate(np.arange(56.0, 57.0, 0.25)):
+for b in range(77, 86):
+    for s in range(4):
+        drums.add(hat([0.66, 0.26, 0.46, 0.26][s]), K(b + s * 0.25), 1.0, pan=0.25 if s % 2 else -0.25)
+for i, b in enumerate(np.arange(85.0, 86.0, 0.25)):
     drums.add(snare(0.25 + 0.6 * (i / 3)), K(b))
-fx.add(riser(1.0, 0.8), K(56), 1.0)
+fx.add(riser(1.0, 0.8), K(85), 1.0)
 
 # ---------- bass ----------
-# S0: offbeat 8ths + octave pops
-for b in range(0, 15):
+# S0: offbeat 8ths + octave pops, sub drone under the first two bars
+for b in range(0, 23):
     root = CHORDS[PROG[b // 4]]["root"]
     bass.add(bass_note(hz(root), 0.24, 0.85, 0.42), K(b + 0.5), 1.0)
     if b % 2 == 0:
         bass.add(bass_note(hz(root + 12), 0.1, 0.38, 0.48), K(b + 0.75), 1.0)
-bass.add(sub_long(hz(CHORDS["Dm"]["root"]), 7.2, 0.42), 0.0)
+bass.add(sub_long(hz(CHORDS["Dm"]["root"]), 7.9, 0.42), 0.0)
 
 # S1: offbeat 8ths grow
-for b in range(15, 26):
+for b in range(23, 43):
     root = CHORDS[PROG[b // 4]]["root"]
     bass.add(bass_note(hz(root), 0.24, 0.92, 0.45), K(b + 0.5), 1.0)
     if b % 2 == 0:
         bass.add(bass_note(hz(root + 12), 0.1, 0.4, 0.5), K(b + 0.75), 1.0)
 
-# S2: rolling 16ths
-for b in range(26, 40):
+# S2: rolling 16ths, then 8th build
+for b in range(43, 58):
     root = CHORDS[PROG[b // 4]]["root"]
     for off, octv, v in [(0.0, 0, 0.95), (0.25, 0, 0.62), (0.5, 12, 0.78), (0.75, 0, 0.66)]:
         bass.add(bass_note(hz(root + octv), 0.115, v, 0.75), K(b + off), 1.0)
+for b in range(58, 60):
+    root = CHORDS[PROG[b // 4]]["root"]
+    for s in range(4):
+        bass.add(bass_note(hz(root), 0.11, 0.55 + 0.1 * s, 0.6), K(b + s * 0.25), 1.0)
 
 # S3: bright offbeat 8ths
-for b in range(40, 52):
+for b in range(60, 77):
     root = CHORDS[PROG[b // 4]]["root"]
     bass.add(bass_note(hz(root), 0.24, 0.94, 0.55), K(b + 0.5), 1.0)
     if b % 2 == 0:
         bass.add(bass_note(hz(root + 12), 0.1, 0.42, 0.6), K(b + 0.75), 1.0)
 
 # S4: half-time roots + final hold
-for b in [52, 54, 56]:
+for b in [77, 79, 81, 83, 84]:
     root = CHORDS[PROG[b // 4]]["root"]
     bass.add(sub_long(hz(root), 0.95, 0.75), K(b))
     bass.add(bass_note(hz(root), 0.34, 0.6, 0.45), K(b + 0.5), 1.0)
 root_f = CHORDS["F"]["root"]
-bass.add(sub_long(hz(root_f), 1.6, 0.95), K(57))
-bass.add(sub_long(hz(root_f + 12), 1.3, 0.5), K(57))
+bass.add(sub_long(hz(root_f), 3.2, 0.95), K(86))
+bass.add(sub_long(hz(root_f + 12), 2.8, 0.5), K(86))
 
 # ---------- pads ----------
 def section_gain(beat, table):
@@ -446,26 +453,26 @@ def arp_range(beat_from, beat_to, step, vel, bright, octave=12, gain=1.0):
 
 
 # S0: sparse plucks
-for beat, m, v in [(2.5, 69, 0.44), (4.5, 74, 0.42), (6.75, 77, 0.46), (8.5, 74, 0.4), (10.5, 77, 0.44), (12.25, 76, 0.4)]:
+for beat, m, v in [(2.5, 69, 0.44), (4.5, 74, 0.42), (6.75, 77, 0.46), (8.5, 74, 0.4), (10.5, 77, 0.44), (12.25, 76, 0.4), (14.5, 69, 0.4), (16.5, 74, 0.42), (18.5, 77, 0.44), (20.25, 74, 0.4)]:
     p = pluck(hz(m), 0.5, v, 0.5)
     arp.add(p, K(beat), 1.0, pan=0.2)
     rev_send.add(p, K(beat), 0.3)
 # S1..S4
-arp_range(15, 26, 0.25, 0.42, 0.5)
-arp_range(26, 40, 0.25, 0.46, 0.62)
-arp_range(40, 52, 0.25, 0.5, 0.75)
-arp_range(52, 57, 0.5, 0.38, 0.5)
+arp_range(23, 43, 0.25, 0.42, 0.5)
+arp_range(43, 58, 0.25, 0.46, 0.62)
+arp_range(60, 77, 0.25, 0.5, 0.75)
+arp_range(77, 86, 0.5, 0.38, 0.5)
 
 # ---------- bell melody (F major) ----------
 BELL_MELODY = [
-    (40.0, 81), (41.0, 84), (42.0, 81), (43.0, 77),
-    (44.0, 79), (45.0, 84), (45.5, 79), (46.0, 76), (47.0, 79),
-    (48.0, 77), (49.0, 81), (50.0, 86), (51.0, 81),
-    (52.0, 81), (53.0, 84), (54.0, 89), (55.0, 84), (56.0, 81),
-    (57.07, 89),
+    (60.0, 79), (60.5, 84), (61.0, 79), (62.0, 76), (63.0, 79),
+    (64.13, 81), (65.0, 84), (66.0, 81), (67.0, 77),
+    (68.0, 79), (69.0, 84), (70.0, 79), (71.07, 76),
+    (72.0, 77), (73.2, 81), (74.0, 86), (75.0, 81),
+    (77.0, 81), (78.0, 84), (79.0, 89), (80.5, 84), (82.0, 81), (83.0, 84), (84.0, 89), (85.0, 84), (86.0, 89),
 ]
 for beat, m in BELL_MELODY:
-    b = bell(hz(m), 1.5, 0.55 if beat < 57 else 0.6)
+    b = bell(hz(m), 1.5, 0.55 if beat < 77 else 0.58)
     bells.add(b, K(beat), 1.0, pan=0.12 if int(beat) % 2 else -0.12)
     rev_send.add(b, K(beat), 0.4)
 
@@ -473,28 +480,32 @@ for beat, m in BELL_MELODY:
 for beat, vel, note in [
     (0.0, 0.55, "open"),
     (12.13, 0.95, "exit3"),      # 182f  exit 3
-    (22.93, 0.85, "stamp"),      # 344f  LOW stamp
-    (26.53, 0.9, "steps"),       # 398f  step 1
-    (40.0, 0.95, "lift"),        # 600f  proof scene
-    (45.33, 0.85, "window"),     # 680f  window back
-    (57.07, 1.05, "final"),      # 856f  nameplate
+    (14.8, 0.7, "restart"),      # 222f  重启前后
+    (23.0, 0.85, "what"),        # 345f  S1 in
+    (38.13, 0.9, "stamp"),       # 572f  LOW stamp
+    (43.0, 0.85, "steps"),       # 645f  S2 in
+    (60.0, 0.95, "lift"),        # 900f  S3 in
+    (64.13, 0.85, "window"),     # 962f  window back
+    (71.07, 0.75, "banner"),     # 1066f 窗口回来了
+    (73.2, 0.7, "exit0"),        # 1098f exit 0
+    (86.0, 1.05, "final"),       # 1296f brand plate
 ]:
-    imp = impact(vel, 110 if note in ("exit3", "final") else 100, 34 if note in ("exit3", "final") else 40, 2.4 if note in ("exit3", "final") else 1.8)
+    imp = impact(vel, 110 if note in ("exit3", "final") else 100, 34 if note in ("exit3", "final", "exit0") else 40, 2.4 if note in ("exit3", "final") else 1.8)
     fx.add(imp, K(beat), 1.0)
     rev_send.add(imp, K(beat), 0.22)
-    if note in ("exit3", "lift", "window", "final"):
+    if note in ("exit3", "what", "lift", "window", "final"):
         drums.add(crash(0.55 if note != "final" else 0.7), K(beat))
         rev_send.add(crash(0.4), K(beat), 0.15)
     else:
         drums.add(crash(0.3), K(beat), 1.0)
 
-# scene wipes (frames 215 / 380 / 590 / 770 -> beats)
-for beat in [14.33, 25.33, 39.33, 51.33]:
+# scene wipes (frames 335 / 635 / 890 / 1145 -> beats)
+for beat in [22.33, 42.33, 59.33, 76.33]:
     fx.add(whoosh(0.7, 0.5), K(beat) - 0.28, 1.0, pan=-0.15)
     fx.add(whoosh(0.55, 0.45), K(beat) - 0.18, 1.0, pan=0.2)
 
 # top-of-section crashes
-for beat, v in [(15, 0.6), (26, 0.6), (40, 0.7), (52, 0.5)]:
+for beat, v in [(23, 0.6), (43, 0.6), (60, 0.7), (77, 0.5)]:
     drums.add(crash(v, 2.0), K(beat))
     rev_send.add(crash(v * 0.6, 2.0), K(beat), 0.2)
 

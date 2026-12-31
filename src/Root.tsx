@@ -518,7 +518,7 @@ const compositions: CompConfig[] = [
     orientation: "landscape",
     category: "video",
     description:
-      "《DeepSeek Harness 打不开》30s 五场 Explainer · 新粗野主义（奶油纸底 + 墨黑粗边 + 硬投影 + DeepSeek 蓝/红/黄/绿）+ 真实图标（DeepSeek / Electron / Windows 11 文件夹与窗口 / Fluent）+ 问题 → 我做什么 → 三步 → 一个证据 → 落款",
+      "《DeepSeek Harness 打不开》45s 五场 Explainer · 新粗野主义（奶油纸底 + 墨黑粗边 + 硬投影 + DeepSeek 蓝/红/黄/绿）+ 真实图标（DeepSeek / Electron / Windows 11 文件夹与窗口 / Fluent）+ 问题（含重启前后）→ 我做什么（五档阶梯 + 沙箱盖章）→ 三步 → 一个证据（8192 / 帮手起来 / 窗口回来 / exit 0）→ 落款（一句带走 + 品牌牌）",
   },
 
   // ---- 示例/模板 ----

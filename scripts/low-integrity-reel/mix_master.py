@@ -7,7 +7,7 @@ Mixes:
   sfx/*.wav  (designed SFX, placed at frames parsed from src/LowIntegrityReel/sfx.ts)
 
 then applies a look-ahead peak limiter + peak normalisation, and writes
-  public/low-integrity-reel/master.wav  (48kHz stereo 16-bit, 30.0s)
+  public/low-integrity-reel/master.wav  (48kHz stereo 16-bit, 45.0s)
 
 Running the whole thing locally guarantees no clipping in the final MP4.
 """
@@ -22,7 +22,7 @@ BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 REEL = os.path.join(BASE, "public", "low-integrity-reel")
 SR = 48000
 FPS = 30
-DUR = 30.0
+DUR = 45.0
 N = int(DUR * SR)
 
 MUSIC_GAIN = float(os.environ.get("MUSIC_GAIN", "0.72"))
@@ -117,7 +117,7 @@ def main():
     print(f"pre-limit  peak {pre_peak:.3f}  rms {pre_rms:.1f} dBFS")
     print(f"post-limit peak {post_peak:.3f}  gain x{scale:.3f}")
     print(f"MASTER     peak {np.abs(mix).max():.3f}  rms {20 * np.log10(np.sqrt((mix ** 2).mean()) + 1e-9):.1f} dBFS")
-    for a, b, nm in [(0, 225, "s0"), (225, 390, "s1"), (390, 600, "s2"), (600, 780, "s3"), (780, 900, "s4")]:
+    for a, b, nm in [(0, 345, "s0"), (345, 645, "s1"), (645, 900, "s2"), (900, 1155, "s3"), (1155, 1350, "s4")]:
         seg = mix[int(a / FPS * SR): int(b / FPS * SR)]
         print(f"  {nm}: rms {20 * np.log10(np.sqrt((seg ** 2).mean()) + 1e-9):6.1f} dBFS  peak {np.abs(seg).max():.2f}")
     print("wrote", out, os.path.getsize(out), "bytes")

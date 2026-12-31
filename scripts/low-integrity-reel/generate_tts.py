@@ -1,12 +1,12 @@
 """
-Generate TTS voice-over for the 30s explainer《DeepSeek Harness 打不开》.
+Generate TTS voice-over for the 45s explainer《DeepSeek Harness 打不开》.
 
 9 short lines, one wav per line (mono 24kHz 16-bit), so the visual timeline can
 place each line on the beat grid independently. Five scenes:
   s1 problem / s2 what I do / s3 three steps / s4 one proof / s5 sign-off
 
 Output:
-  public/low-integrity-reel/vo/l00.wav ... l08.wav
+  public/low-integrity-reel/vo/l00.wav ... l13.wav
   src/LowIntegrityReel/voDurations.ts   (AUTO-GENERATED: text + duration in frames)
 
 用法:
@@ -64,21 +64,25 @@ os.makedirs(CACHE_DIR, exist_ok=True)
 #   a0 钩子  a1 等级证+盖章  a2 min 规则+时间线  a3 Electron 帮手  a4 修复  a5 收束
 # ==========================================================================
 LINES = [
-    # ---- s1 问题：DeepSeek Harness 打不开 ----
+    # ---- s1 问题：DeepSeek Harness 打不开（+ 重启后才出现）----
     ("l00", "s1", "DeepSeek Harness 双击打不开。"),
     ("l01", "s1", "没窗口，没日志，没报错，只剩 exit 3。"),
-    # ---- s2 我做什么：把完整性级别查到底 ----
-    ("l02", "s2", "我查了它的完整性级别。"),
-    ("l03", "s2", "安装目录被自己的沙箱，盖成了 Low。"),
+    ("l02", "s1", "更怪的是：昨天还好好的，一重启就打不开。"),
+    # ---- s2 我做什么：查完整性级别 → 五档 → 目录被盖成 Low ----
+    ("l03", "s2", "我查了它的完整性级别。"),
+    ("l04", "s2", "五档里，Medium 是正常，Low 是被降级。"),
+    ("l05", "s2", "它的安装目录，被自己的沙箱盖成了 Low。"),
     # ---- s3 三步 ----
-    ("l04", "s3", "三步修好：删掉 Everyone 拒绝项；"),
-    ("l05", "s3", "清掉沙箱账户；"),
-    ("l06", "s3", "把标签抬回 Medium。"),
-    # ---- s4 一个证据：8192 → 窗口回来了 ----
-    ("l07", "s4", "8192，Medium。"),
-    ("l08", "s4", "窗口回来了，exit 0。"),
-    # ---- s5 落款 ----
-    ("l09", "s5", "记住：别把安装目录当 workspace。"),
+    ("l06", "s3", "三步修好：删掉 Everyone 拒绝项；"),
+    ("l07", "s3", "清掉沙箱账户；"),
+    ("l08", "s3", "把标签抬回 Medium。"),
+    # ---- s4 一个证据：8192 → 帮手起来 → 窗口回来 ----
+    ("l09", "s4", "8192，Medium。"),
+    ("l10", "s4", "主进程、渲染、GPU，全都起来了。"),
+    ("l11", "s4", "窗口回来了，exit 0。"),
+    # ---- s5 落款：一句带走 + 收束 ----
+    ("l12", "s5", "记住：别把安装目录当 workspace。"),
+    ("l13", "s5", "双击没反应？先查完整性级别。"),
 ]
 TEXTS = {lid: text for lid, _, text in LINES}
 

@@ -4,9 +4,10 @@ import { F, K, sh, stroke } from "../tokens";
 import { AppTile, Asterisk, Confetti, CursorArrow, Icon, Kinetic, Paper, Ring, shakeAt, Slam, sp, ramp, Sticker, Stage } from "../parts";
 
 // ==========================================================================
-// S0 · 0–225f（0–7.5s） 问题：DeepSeek Harness 双击打不开
-//   l00 12–82  "DeepSeek Harness 双击打不开。"
-//   l01 88–213 "没窗口，没日志，没报错，只剩 exit 3。"
+// S0 · 0–345f（0–11.5s） 问题：DeepSeek Harness 双击打不开（重启后才出现）
+//   l00 10–84  "DeepSeek Harness 双击打不开。"
+//   l01 88–214 "没窗口，没日志，没报错，只剩 exit 3。"
+//   l02 219–335 "更怪的是：昨天还好好的，一重启就打不开。"
 // ==========================================================================
 
 const CHIPS = [
@@ -41,6 +42,7 @@ export const Act0: React.FC<{ start: number }> = ({ start }) => {
   const curScale = 1 - 0.16 * press;
 
   const exitIn = sp(g, EXIT_AT, { damping: 10, stiffness: 200, mass: 0.9 });
+  const plateIn = sp(g, 221, { damping: 13, stiffness: 190 });
 
   return (
     <AbsoluteFill style={{ backgroundColor: K.paper }}>
@@ -181,11 +183,34 @@ export const Act0: React.FC<{ start: number }> = ({ start }) => {
           <CursorArrow x={cur.x} y={cur.y} scale={curScale} opacity={ramp(g, 3, 5)} />
 
           {/* 标签贴纸 */}
-          <div style={{ position: "absolute", left: 1318, top: 676, opacity: Math.min(1, Math.max(0, (g - 64) / 3)), transform: `rotate(3deg) scale(${0.6 + 0.4 * sp(g, 64, { damping: 11, stiffness: 230 })})`, transformOrigin: "20% 50%" }}>
+          <div style={{ position: "absolute", left: 1318, top: 668, opacity: Math.min(1, Math.max(0, (g - 64) / 3)), transform: `rotate(3deg) scale(${0.6 + 0.4 * sp(g, 64, { damping: 11, stiffness: 230 })})`, transformOrigin: "20% 50%" }}>
             <Sticker bg={K.white} size={31} shadow={6} rotate={0}>
               双击 ×2 <span style={{ color: K.red }}>·</span> 毫无反应
             </Sticker>
           </div>
+
+          {/* ---------------- 右：重启前后（l02） ---------------- */}
+          {g >= 221 ? (
+            <div style={{ position: "absolute", left: 1160, top: 750, width: 700, opacity: Math.min(1, (g - 221) / 3), transform: `translateY(${(1 - plateIn) * 80}px) rotate(${1.2 + (1 - plateIn) * 4}deg)` }}>
+              <div style={{ background: K.white, border: `5px solid ${K.ink}`, boxShadow: sh(10), padding: 12, display: "flex", alignItems: "stretch", gap: 10 }}>
+                <div style={{ flex: 1, background: K.mint, border: `4px solid ${K.ink}`, padding: "8px 12px 10px", display: "flex", flexDirection: "column", gap: 2 }}>
+                  <span style={{ fontFamily: F.mono, fontWeight: 700, fontSize: 21, color: K.ink, letterSpacing: 2 }}>昨天</span>
+                  <span style={{ fontFamily: F.ui, fontWeight: 900, fontSize: 36, color: K.ink, whiteSpace: "nowrap" }}>✓ 正常打开</span>
+                </div>
+                <div style={{ width: 96, flexShrink: 0, background: K.ink, color: K.yellow, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontFamily: F.ui, fontWeight: 900, fontSize: 28, lineHeight: 1.15 }}>
+                  <span>重启</span>
+                  <span style={{ fontSize: 32, lineHeight: 1 }}>→</span>
+                </div>
+                <div style={{ flex: 1, display: "flex", opacity: g >= 278 ? Math.min(1, (g - 278) / 3) : 0, transform: `scale(${2.1 - 1.1 * sp(g, 278, { damping: 10, stiffness: 220, mass: 0.8 })}) rotate(${(1 - sp(g, 278, { damping: 10, stiffness: 220, mass: 0.8 })) * 10}deg)`, transformOrigin: "50% 50%" }}>
+                  <div style={{ flex: 1, background: K.red, border: `4px solid ${K.ink}`, padding: "8px 12px 10px", display: "flex", flexDirection: "column", gap: 2 }}>
+                    <span style={{ fontFamily: F.mono, fontWeight: 700, fontSize: 21, color: K.paper, letterSpacing: 2 }}>今天</span>
+                    <span style={{ fontFamily: F.ui, fontWeight: 900, fontSize: 36, color: K.paper, whiteSpace: "nowrap" }}>✕ 打不开</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : null}
+          <Ring g={g} at={278} x={1640} y={812} color={K.red} r0={30} r1={230} dur={14} width={8} />
         </Stage>
       </Paper>
     </AbsoluteFill>

@@ -486,14 +486,14 @@ export const AppTile: React.FC<{ size?: number; style?: React.CSSProperties; lab
 // ==========================================================================
 // 顶部状态条 + 字幕 + 五段进度 + 转场遮罩（全局帧）
 // ==========================================================================
-const CAP_RE = /(DeepSeek Harness|Everyone|workspace|安装目录|完整性级别|三步|exit 3|exit 0|8192|4096|Medium|Low)/g;
+const CAP_RE = /(DeepSeek Harness|Everyone|workspace|安装目录|完整性级别|三步|exit 3|exit 0|8192|4096|Medium|Low|重启|GPU)/g;
 
 const CAP_STYLE = (tok: string): { bg: string; fg: string } => {
   const t = tok.toLowerCase();
   if (t === "deepseek harness") return { bg: K.blue, fg: K.white };
   if (t === "exit 3" || t === "low" || t === "4096") return { bg: K.red, fg: K.white };
   if (t === "exit 0") return { bg: K.mint, fg: K.ink };
-  if (t === "8192" || t === "medium") return { bg: K.blue, fg: K.white };
+  if (t === "8192" || t === "medium" || t === "gpu") return { bg: K.blue, fg: K.white };
   return { bg: K.yellow, fg: K.ink };
 };
 
@@ -563,7 +563,7 @@ export const GlobalOverlay: React.FC = () => {
         <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "flex-end", paddingRight: 30, gap: 18 }}>
           <span style={{ fontFamily: F.mono, fontWeight: 700, fontSize: 22, letterSpacing: 3, color: K.paper }}>DEEPSEEK HARNESS</span>
           <span style={{ width: 10, height: 10, background: K.red }} />
-          <span style={{ fontFamily: F.mono, fontWeight: 700, fontSize: 22, letterSpacing: 3, color: hexA(K.paper, 0.62) }}>WINDOWS INTEGRITY LEVEL · 30s</span>
+          <span style={{ fontFamily: F.mono, fontWeight: 700, fontSize: 22, letterSpacing: 3, color: hexA(K.paper, 0.62) }}>WINDOWS INTEGRITY LEVEL · 45s</span>
         </div>
       </div>
       {/* 五段进度 */}
