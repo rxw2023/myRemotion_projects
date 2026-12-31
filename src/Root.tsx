@@ -58,6 +58,7 @@ import { NetStack, TOTAL_FRAMES as NetStackFrames } from "./NetStack";
 import { AppLayer, TOTAL_FRAMES as AppLayerFrames } from "./AppLayer";
 import { NetFinal, TOTAL_FRAMES as NetFinalFrames } from "./NetFinal";
 import { NetDetail, TOTAL_FRAMES as NetDetailFrames } from "./NetDetail";
+import { LowIntegrityReel, TOTAL_FRAMES as LowIntegrityReelFrames } from "./LowIntegrityReel";
 
 // ==================== 配置类型 ====================
 
@@ -507,6 +508,17 @@ const compositions: CompConfig[] = [
     orientation: "landscape",
     category: "demo",
     description: "408 合集封面 · 计算机网络（铜版画）",
+  },
+
+  // ---- 短片 ----
+  {
+    id: "LowIntegrityReel",
+    component: LowIntegrityReel,
+    durationInFrames: LowIntegrityReelFrames,
+    orientation: "landscape",
+    category: "video",
+    description:
+      "《DeepSeek Harness 打不开》30s 五场 Explainer · 新粗野主义（奶油纸底 + 墨黑粗边 + 硬投影 + DeepSeek 蓝/红/黄/绿）+ 真实图标（DeepSeek / Electron / Windows 11 文件夹与窗口 / Fluent）+ 问题 → 我做什么 → 三步 → 一个证据 → 落款",
   },
 
   // ---- 示例/模板 ----
